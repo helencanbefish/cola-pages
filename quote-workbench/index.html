@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星算智能 · 询价工作台 | RFQ-HH-20261211-01</title>
+<style>
+  :root{
+    --ink:#0f1720; --ink2:#33465c; --muted:#68798c; --line:#e2e8f0; --line2:#eef2f7;
+    --bg:#f4f6fa; --card:#ffffff; --accent:#1b5fd0; --accent-soft:#eaf1fe;
+    --ok:#0d8a4f; --ok-soft:#e6f6ee; --warn:#b26a00; --warn-soft:#fdf3e2;
+    --bad:#c5342b; --bad-soft:#fdecea;
+    --mono:"Cascadia Mono","Consolas","SF Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:26px 22px 70px}
+
+  /* ── header ── */
+  header.top{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex-wrap:wrap; margin-bottom:20px}
+  .brand{display:flex; gap:13px; align-items:flex-start}
+  .mark{width:38px; height:38px; border-radius:11px; background:linear-gradient(140deg,#1b5fd0,#0b3b8c);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; letter-spacing:.5px;
+    box-shadow:0 6px 16px rgba(27,95,208,.28); flex:none}
+  h1{font-size:19px; margin:0; letter-spacing:.2px}
+  .sub{color:var(--muted); font-size:12.5px; margin-top:2px}
+  .anchor{font-family:var(--mono); font-size:11.5px; color:var(--accent); background:var(--accent-soft);
+    padding:2px 8px; border-radius:6px; margin-left:6px}
+  .meta{text-align:right; font-size:12.5px; color:var(--muted)}
+  .meta .no{font-family:var(--mono); color:var(--ink2); font-size:13px}
+
+  /* ── status pill ── */
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    padding:3px 10px; border-radius:999px; letter-spacing:.3px}
+  .pill.draft{background:var(--warn-soft); color:var(--warn); border:1px solid #f0dcb4}
+  .pill.approved{background:var(--accent-soft); color:var(--accent); border:1px solid #c9dcfb}
+  .pill.sent{background:var(--ok-soft); color:var(--ok); border:1px solid #bfe7d1}
+  .pill.void{background:var(--bad-soft); color:var(--bad); border:1px solid #f6cdc9}
+  .dot{width:6px; height:6px; border-radius:50%; background:currentColor}
+
+  /* ── tabs ── */
+  nav.tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:22px}
+  nav.tabs button{
+    appearance:none; background:none; border:none; border-bottom:2px solid transparent;
+    padding:9px 15px; font-size:13.5px; color:var(--muted); cursor:pointer; font-family:inherit;
+    border-radius:6px 6px 0 0; transition:.15s;
+  }
+  nav.tabs button:hover{background:#fff; color:var(--ink2)}
+  nav.tabs button.on{color:var(--accent); border-bottom-color:var(--accent); font-weight:600; background:#fff}
+  .pane{display:none}
+  .pane.on{display:block; animation:fade .25s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(3px)} to{opacity:1; transform:none}}
+
+  /* ── cards ── */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px; margin-bottom:16px}
+  .card.tight{padding:0; overflow:hidden}
+  .card h2{font-size:13px; margin:0 0 3px; letter-spacing:.6px; color:var(--ink2); font-weight:700}
+  .card .hint{font-size:12px; color:var(--muted); margin:0 0 14px}
+  .sect-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+
+  /* customer strip */
+  .strip{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0; border-radius:13px; overflow:hidden;
+    border:1px solid var(--line); background:#fff; margin-bottom:16px}
+  .strip div{padding:13px 18px; border-right:1px solid var(--line2)}
+  .strip div:last-child{border-right:none}
+  .strip .k{font-size:11.5px; color:var(--muted); letter-spacing:.4px}
+  .strip .v{font-size:14.5px; font-weight:600; margin-top:2px}
+  .strip .v small{font-weight:400; color:var(--muted); font-size:12px}
+
+  /* KPI */
+  .kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px}
+  .kpi{background:#fff; border:1px solid var(--line); border-radius:13px; padding:15px 17px; position:relative; overflow:hidden}
+  .kpi .k{font-size:11.5px; color:var(--muted); letter-spacing:.5px}
+  .kpi .v{font-size:23px; font-weight:700; letter-spacing:-.4px; margin-top:3px; font-variant-numeric:tabular-nums}
+  .kpi .n{font-size:11.5px; color:var(--muted); margin-top:3px}
+  .kpi.hero{background:linear-gradient(150deg,#123a7d,#1b5fd0 65%,#2b78e4); border-color:transparent; color:#fff}
+  .kpi.hero .k,.kpi.hero .n{color:#c6d8f6}
+  .kpi.ok{box-shadow:inset 3px 0 0 var(--ok)}
+  .kpi.bad{box-shadow:inset 3px 0 0 var(--bad)}
+
+  /* params */
+  .params{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:18px 26px; align-items:start}
+  .param{display:flex; flex-direction:column; gap:5px}
+  .param label{font-size:12px; color:var(--ink2); font-weight:600; display:flex; justify-content:space-between; gap:8px}
+  .param label b{font-family:var(--mono); color:var(--accent); font-weight:700}
+  input[type=range]{-webkit-appearance:none; appearance:none; height:4px; border-radius:3px; background:var(--line); outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:#fff; border:3px solid var(--accent); cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.16)}
+  input[type=date]{font-family:inherit; font-size:13px; padding:6px 9px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:#fff}
+  .param .note{font-size:11.5px; color:var(--muted)}
+
+  /* table */
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  thead th{background:#fafbfd; text-align:left; font-size:11.5px; letter-spacing:.4px; color:var(--muted);
+    font-weight:600; padding:10px 11px; border-bottom:1px solid var(--line); white-space:nowrap}
+  tbody td{padding:9px 11px; border-bottom:1px solid var(--line2); vertical-align:middle}
+  tbody tr.row{cursor:pointer; transition:background .12s}
+  tbody tr.row:hover{background:#f8fbff}
+  tbody tr.row.open{background:var(--accent-soft)}
+  tbody tr.row.open td{border-bottom-color:#d5e4fb}
+  .num{font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+  .code{font-family:var(--mono); font-size:11.5px; color:var(--muted)}
+  .mat{font-weight:600; font-size:13px}
+  .mat small{display:block; font-weight:400; color:var(--muted); font-size:11.5px; font-family:var(--mono)}
+  .tag{display:inline-block; font-size:11px; padding:1px 7px; border-radius:5px; font-weight:600; white-space:nowrap}
+  .tag.buy{background:var(--warn-soft); color:var(--warn)}
+  .tag.stock{background:var(--ok-soft); color:var(--ok)}
+  .tag.short{background:var(--bad-soft); color:var(--bad)}
+  .tag.part{background:var(--warn-soft); color:var(--warn)}
+  .car{color:var(--muted); font-size:10px; margin-left:4px; transition:transform .18s}
+  tr.row.open .car{transform:rotate(90deg)}
+
+  /* detail */
+  tr.detail td{padding:0; background:#fbfdff; border-bottom:1px solid var(--line)}
+  .detail-in{padding:16px 20px 18px; border-left:3px solid var(--accent); margin:0}
+  .detail-in h4{margin:0 0 10px; font-size:12.5px; letter-spacing:.4px; color:var(--ink2)}
+  .calc{font-family:var(--mono); font-size:12px; background:#fff; border:1px solid var(--line); border-radius:9px;
+    padding:11px 14px; color:var(--ink2); white-space:pre-wrap; line-height:1.75}
+  .cand{width:100%; font-size:12.5px; margin-top:12px; background:#fff; border:1px solid var(--line); border-radius:9px; overflow:hidden}
+  .cand th{background:#fafbfd; padding:7px 10px}
+  .cand td{padding:7px 10px; border-bottom:1px solid var(--line2)}
+  .cand td.num{padding-right:16px}
+  .cand tr:last-child td{border-bottom:none}
+  .cand tr.chosen td{background:#eefaf3}
+  .cand tr.dropped td{color:var(--muted)}
+  .verdict{margin-top:11px; font-size:12.5px; padding:9px 12px; border-radius:9px; background:var(--accent-soft); color:#12428f}
+  .verdict.warn{background:var(--warn-soft); color:#7d4b00}
+
+  /* three layers */
+  .layers{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+  .layer{border:1px solid var(--line); border-radius:11px; padding:14px 15px; background:#fff}
+  .layer .lv{font-family:var(--mono); font-size:11px; color:#fff; background:var(--accent); padding:1px 7px; border-radius:5px}
+  .layer.b .lv{background:#7a4fd0} .layer.c .lv{background:var(--ok)}
+  .layer h3{font-size:13px; margin:8px 0 4px}
+  .layer p{font-size:12px; color:var(--muted); margin:0}
+
+  .objs{display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:10px}
+  .obj{border:1px solid var(--line); border-radius:10px; padding:11px 13px; background:#fff}
+  .obj .nm{font-weight:600; font-size:13px}
+  .obj .pk{font-family:var(--mono); font-size:11px; color:var(--accent); margin-top:1px}
+  .obj .at{font-size:11.5px; color:var(--muted); margin-top:5px; line-height:1.55}
+  pre.rel{font-family:var(--mono); font-size:11.5px; background:#0f1720; color:#cddcee; padding:15px 17px;
+    border-radius:10px; overflow-x:auto; line-height:1.75; margin:0}
+  pre.code{font-family:var(--mono); font-size:11.5px; background:#f8fafc; border:1px solid var(--line);
+    padding:13px 15px; border-radius:9px; overflow-x:auto; line-height:1.7; margin:9px 0 0; color:var(--ink2)}
+  pre.code .kw{color:#a1239e; font-weight:600}
+  .act{border:1px solid var(--line); border-radius:11px; padding:14px 16px; background:#fff; margin-bottom:11px}
+  .act .hd{display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+  .act .hd b{font-size:13.5px}
+  .act .hd .mo{font-family:var(--mono); font-size:11.5px; color:var(--muted)}
+  .act p{font-size:12.5px; color:var(--muted); margin:6px 0 0}
+
+  /* state machine */
+  .sm{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin:6px 0 14px}
+  .st{padding:6px 15px; border-radius:8px; font-size:12.5px; font-weight:600; background:#f2f5f9; color:var(--muted);
+    border:1px solid var(--line)}
+  .st.on{background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 4px 12px rgba(27,95,208,.26)}
+  .st.done{background:var(--ok-soft); color:var(--ok); border-color:#bfe7d1}
+  .st.dead{background:var(--bad-soft); color:var(--bad); border-color:#f6cdc9}
+  .arrow{color:#c3cddb; font-size:15px}
+  .btns{display:flex; gap:9px; flex-wrap:wrap}
+  button.act-btn{appearance:none; font-family:inherit; font-size:12.5px; font-weight:600; padding:8px 16px;
+    border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink2); cursor:pointer; transition:.15s}
+  button.act-btn:hover{border-color:#c3cddb; background:#fbfcfe}
+  button.act-btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.act-btn.primary:hover{background:#174fae}
+  button.act-btn.danger{color:var(--bad); border-color:#f2cdc9}
+  button.act-btn.danger:hover{background:var(--bad-soft)}
+  button.act-btn:disabled{opacity:.42; cursor:not-allowed}
+  .log{font-family:var(--mono); font-size:11.5px; background:#0f1720; color:#c8d8ea; border-radius:10px;
+    padding:13px 16px; margin-top:15px; max-height:210px; overflow-y:auto; line-height:1.85}
+  .log .t{color:#6f8aa6}
+  .log .g{color:#6ee7a8}
+  .log .r{color:#ff9b93}
+  .log .b{color:#8ab4f8}
+  .log .empty{color:#5d7f9e}
+
+  /* misc */
+  ul.rules{margin:0; padding-left:20px; font-size:12.8px; color:var(--ink2); line-height:1.95}
+  ul.rules li::marker{color:var(--accent)}
+  .foot{color:var(--muted); font-size:11.5px; text-align:center; margin-top:26px; line-height:1.9}
+  .kbd{font-family:var(--mono); font-size:11px; background:#eef2f7; padding:1px 5px; border-radius:4px; color:var(--ink2)}
+  @media (max-width:820px){
+    .layers{grid-template-columns:1fr}
+    .strip div{border-right:none; border-bottom:1px solid var(--line2)}
+    .meta{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark">星</div>
+      <div>
+        <h1>星算智能 · 询价工作台<span class="anchor">能写回，才叫本体</span></h1>
+        <div class="sub">本体 Ontology 教学案例 · 客户询价 → 库存判断 → 供应商比价 → 报价与交付承诺</div>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="no">RFQ-HH-20261211-01</div>
+      <div id="hdrStatus" style="margin-top:6px"><span class="pill draft"><span class="dot"></span>DRAFT · 建议态</span></div>
+      <div style="margin-top:5px">Agent 权限 L2 · 只写草稿，不外发</div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="on" data-pane="p1">询价工作台</button>
+    <button data-pane="p2">本体 · 动作 · 护栏</button>
+    <button data-pane="p3">清洗明细 · 21 条报价</button>
+  </nav>
+
+  <!-- ══════════════ PANE 1 ══════════════ -->
+  <section class="pane on" id="p1">
+
+    <div class="strip">
+      <div><div class="k">客户</div><div class="v">华海智造（教学）<small> · 张总（信息化）</small></div></div>
+      <div><div class="k">询价日 T0</div><div class="v" id="sT0">2026-12-11</div></div>
+      <div><div class="k">客户要求交期 Td</div><div class="v" id="sTd">2026-12-25</div></div>
+      <div><div class="k">可采窗口 R</div><div class="v" id="sR">12 天</div></div>
+      <div><div class="k">硬约束</div><div class="v" style="font-size:13px">数据不出域 · 整机交付</div></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <div class="sect-head">
+        <div>
+          <h2>口径参数</h2>
+          <p class="hint">这三个数一变，全表重算——这就是「换单不改模型也能跑」的那一半。</p>
+        </div>
+        <button class="act-btn" id="resetParams">恢复默认</button>
+      </div>
+      <div class="params">
+        <div class="param">
+          <label>对外加价率 <b id="vMargin">18%</b></label>
+          <input type="range" id="margin" min="0" max="40" step="1" value="18">
+          <div class="note">报价 = 直接成本合计 × (1 + 加价率)</div>
+        </div>
+        <div class="param">
+          <label>装配天数 A <b id="vAssembly">2 天</b></label>
+          <input type="range" id="assembly" min="0" max="6" step="1" value="2">
+          <div class="note">窗口 R = 距交期天数 − 装配天数；交付 = 齐套日 + 装配</div>
+        </div>
+        <div class="param">
+          <label>客户要求交期</label>
+          <input type="date" id="due" value="2026-12-25">
+          <div class="note">默认 2026-12-25，往前挪一天就会看到有人掉出窗口</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card tight">
+      <div style="padding:16px 20px 12px">
+        <div class="sect-head">
+          <div>
+            <h2>十行询价 · 缺口与选商</h2>
+            <p class="hint">点任意一行，看它凭哪条报价选的、另一家为什么落选。金额单位：元。</p>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted)">库存成本按 ERP 标准成本计 · 采购成本按含税价计</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26px"></th>
+            <th>行 / 物料</th>
+            <th class="num">需求</th>
+            <th class="num">可用</th>
+            <th class="num">缺口</th>
+            <th>采购</th>
+            <th>选定供应商</th>
+            <th class="num">库存成本</th>
+            <th class="num">采购成本</th>
+            <th class="num">行成本</th>
+            <th class="num">交期</th>
+            <th>判定</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+        <tfoot>
+          <tr style="background:#fafbfd; font-weight:700">
+            <td></td>
+            <td colspan="7" style="padding:12px 11px">直接成本合计（10 行）</td>
+            <td class="num" colspan="3" id="tfDirect" style="font-size:15px; color:var(--accent)"></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>对外报价单 · 建议态（DRAFT）</h2>
+      <p class="hint">这一页是 Agent 写进本体的草稿。批准之前，客户看不到任何东西；拒绝之后，正式采购单不存在。</p>
+      <div id="quoteBox"></div>
+      <div class="btns" style="margin-top:16px">
+        <button class="act-btn primary" id="btnApprove">批准并写回草稿</button>
+        <button class="act-btn danger" id="btnReject">拒绝</button>
+        <button class="act-btn" id="btnSend" disabled>标记已发送客户</button>
+        <button class="act-btn" id="btnResetState">重置状态</button>
+      </div>
+      <div class="log" id="auditLog"><span class="empty">审计日志：暂无操作。Agent 只能停在 DRAFT，越级会被拒。</span></div>
+    </div>
+
+  </section>
+
+  <!-- ══════════════ PANE 2 ══════════════ -->
+  <section class="pane" id="p2">
+
+    <div class="card">
+      <h2>三层：名词 · 动词 · 护栏</h2>
+      <p class="hint">同一个执行图里三层都有，才叫本体；缺一层就退化成旧系统换个名字。</p>
+      <div class="layers">
+        <div class="layer a">
+          <span class="lv">L1</span>
+          <h3>语义层 · 名词</h3>
+          <p>对象类型、属性、链接类型。回答：公司里存在哪些东西，彼此怎么连。</p>
+        </div>
+        <div class="layer b">
+          <span class="lv">L2</span>
+          <h3>动力层 · 动词</h3>
+          <p>动作类型、函数、写回。回答：能对它做什么，改完落到哪个系统。</p>
+        </div>
+        <div class="layer c">
+          <span class="lv">L3</span>
+          <h3>动态层 · 护栏</h3>
+          <p>行级权限、状态机、审批链、审计留痕、仿真闭环。回答：谁能做，做过什么。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>8 个对象（L1）</h2>
+      <p class="hint">宁少勿多。指标不建对象，动作不建对象——这条守住，本体就不会膨胀。</p>
+      <div class="objs">
+        <div class="obj"><div class="nm">物料 Material</div><div class="pk">material_id</div>
+          <div class="at">erp_code · drawing_id · mes_station · qc_prefix · uom · std_cost<br>螺丝的七个身份，都挂在这一个对象上</div></div>
+        <div class="obj"><div class="nm">客户订单 CustomerOrder</div><div class="pk">order_id</div>
+          <div class="at">customer · contact · rfq_date · due_date · status</div></div>
+        <div class="obj"><div class="nm">订单行 OrderLine</div><div class="pk">order_id + line_no</div>
+          <div class="at">cust_name · qty · uom_raw · material_id · avail · shortage</div></div>
+        <div class="obj"><div class="nm">供应商 Supplier</div><div class="pk">supplier_id</div>
+          <div class="at">name · channel · vendor_sku · 教学里先只读</div></div>
+        <div class="obj"><div class="nm">询价单 SupplierQuote</div><div class="pk">quote_id</div>
+          <div class="at">product_id · price_raw · tax_flag · price_incl · lead_days · moq · 来源文件</div></div>
+        <div class="obj"><div class="nm">库存余额 InventoryBalance</div><div class="pk">material_id + warehouse</div>
+          <div class="at">on_hand · reserved · available = on_hand − reserved</div></div>
+        <div class="obj"><div class="nm">采购订单 PurchaseOrder</div><div class="pk">po_id</div>
+          <div class="at">supplier_id · material_id · qty · uom · status(DRAFT/ORDERED) · 历史 8 条 + 本次建议</div></div>
+        <div class="obj"><div class="nm">报价结果 QuoteResult</div><div class="pk">quote_result_id</div>
+          <div class="at">order_id · direct_cost · quote_amount · max_lead · promised_date · status</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>关系（S2 定关系：方向 · 基数 · 写死）</h2>
+      <p class="hint">螺丝是个好例子：多源编号是 Material 上的属性和外键，不是四个物料对象。</p>
+      <pre class="rel">CustomerOrder   1 ──── * OrderLine
+OrderLine       * ──── 1 Material          (靠 规格+名称 对齐，不靠编号相等)
+Material        1 ──── * InventoryBalance  (按仓)
+Material        1 ──── * SupplierQuote     (每个物料恰好 2 家)
+Supplier        1 ──── * SupplierQuote
+Material        1 ──── * PurchaseOrderLine (历史 + 建议)
+CustomerOrder   1 ──── 1 QuoteResult       (一次询价一份结果)
+QuoteResult     1 ──── * QuoteResultLine ──→ OrderLine / Material / SupplierQuote</pre>
+    </div>
+
+    <div class="card">
+      <h2>4 个动作（L2）</h2>
+      <p class="hint">每个动作写四样：输入、前置条件、效果（改什么 + 写回哪）、日志。四个动作全部只写草稿。</p>
+
+      <div class="act">
+        <div class="hd"><b>生成报价建议</b><span class="mo">ProposeQuote</span>
+          <span class="tag buy">写 QuoteResult</span><span class="tag stock">销售可发起</span></div>
+        <p>读订单、物料、库存、报价，算出金额与交付日，只落草稿。</p>
+        <pre class="code"><span class="kw">Action</span> ProposeQuote
+  <span class="kw">Input</span>:        order_id (CustomerOrder)
+  <span class="kw">Precondition</span>: 每行已解析到 material_id
+                每条选用报价的 price_incl 已归一（含税、ERP 基本单位）
+                order.status ∈ {询价, 报价中}
+  <span class="kw">Effect</span>:       写 QuoteResult(status = DRAFT)
+                direct_cost := Σ 行成本
+                quote_amount := direct_cost × (1 + 加价率)
+                promised_date := T0 + max(lead) + 装配天数
+                —— 不写回 ERP，不改订单状态，不发客户
+  <span class="kw">Log</span>:          发起人 · 时间 · 用到的 quote_id 列表 · 改动对象 ID</pre>
+      </div>
+
+      <div class="act">
+        <div class="hd"><b>判缺料</b><span class="mo">AssessShortage</span>
+          <span class="tag stock">计划/销售</span></div>
+        <p>只写订单行的派生字段，不新建对象——「是否缺料」是函数结果，不是对象。</p>
+        <pre class="code"><span class="kw">Action</span> AssessShortage
+  <span class="kw">Input</span>:        order_id
+  <span class="kw">Precondition</span>: 对应的 InventoryBalance 存在
+  <span class="kw">Effect</span>:       每行 avail := on_hand − reserved
+                shortage := max(0, qty − avail)
+                写回 OrderLine.avail / OrderLine.shortage
+  <span class="kw">Log</span>:          时间 · 参与计算的仓 · 改动行号</pre>
+      </div>
+
+      <div class="act">
+        <div class="hd"><b>生成采购建议</b><span class="mo">ProposePurchase</span>
+          <span class="tag buy">写 PurchaseOrder(DRAFT)</span><span class="tag stock">采购可发起</span></div>
+        <p>螺丝按包向上取整；交期超窗口的供应商在这一步就被剔除，理由写进建议。</p>
+        <pre class="code"><span class="kw">Action</span> ProposePurchase
+  <span class="kw">Input</span>:        order_id
+  <span class="kw">Precondition</span>: 已选供应商 · 交期风险已标记 · R = 距交期 − 装配天数 ≥ 0
+  <span class="kw">Effect</span>:       写 PurchaseOrder(status = DRAFT)，supplier/mat/qty/uom/promised
+                螺丝 qty := ceil(短缺口颗数 / 100) 包
+  <span class="kw">Log</span>:          落选供应商及原因（超窗口 / 价高）</pre>
+      </div>
+
+      <div class="act">
+        <div class="hd"><b>承诺交付日</b><span class="mo">CommitDeliveryDate</span>
+          <span class="tag part">销售主管审批</span></div>
+        <p>对外发出的那个日期，必须人批。</p>
+        <pre class="code"><span class="kw">Action</span> CommitDeliveryDate
+  <span class="kw">Input</span>:        quote_result_id, committed_date
+  <span class="kw">Precondition</span>: committed_date ≥ T0 + max_lead + 装配天数；角色 = 销售主管
+  <span class="kw">Effect</span>:       写 QuoteResult.promised_date；置 requires_approval_to_send = true
+  <span class="kw">Log</span>:          审批人 · 审批时间 · 变更前后值</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>L3 护栏 · 状态机与审计</h2>
+      <p class="hint">Agent 默认只能写建议/草稿；外发报价与正式下单必须人批。拒绝时，正式采购单不存在。</p>
+      <div class="sm" id="sm">
+        <span class="st on" data-st="DRAFT">DRAFT 草稿</span><span class="arrow">→</span>
+        <span class="st" data-st="APPROVED">APPROVED 已批</span><span class="arrow">→</span>
+        <span class="st" data-st="SENT">SENT 已发客户</span>
+      </div>
+      <div class="btns">
+        <button class="act-btn primary" id="b2approve">批准</button>
+        <button class="act-btn danger" id="b2reject">拒绝</button>
+        <button class="act-btn" id="b2send" disabled>标记已发送</button>
+        <button class="act-btn" id="b2reset">重置</button>
+      </div>
+      <div class="log" id="auditLog2"><span class="empty">审计日志：暂无操作。</span></div>
+    </div>
+
+    <div class="card">
+      <h2>行级权限（谁能看什么）</h2>
+      <p class="hint">同一张本体，不同角色看到的字段不一样——这就是「动态层」而不是「界面过滤」。</p>
+      <table>
+        <thead><tr><th>角色</th><th>可读</th><th>可写动作</th><th>越级拦截</th></tr></thead>
+        <tbody>
+          <tr><td>销售</td><td>订单、报价、库存可用量</td><td>ProposeQuote</td><td>不能改订单状态、不能发客户</td></tr>
+          <tr><td>采购</td><td>报价、供应商、采购单</td><td>ProposePurchase</td><td>不能建正式 PO（需批准）</td></tr>
+          <tr><td>计划</td><td>库存、缺口、工位</td><td>AssessShortage</td><td>不能改价格</td></tr>
+          <tr><td>销售主管</td><td>全部</td><td>CommitDeliveryDate、批准外发</td><td>—</td></tr>
+          <tr><td>Agent（L2）</td><td>按发起人身份继承</td><td>只写 DRAFT</td><td>任何 APPROVED 以上一律拒</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <!-- ══════════════ PANE 3 ══════════════ -->
+  <section class="pane" id="p3">
+
+    <div class="card">
+      <h2>21 条报价 → 一张表（清洗结果）</h2>
+      <p class="hint">原始数据里价格写法、单位、交期口语全不一样。下表是清洗后的样子：含税单价 + ERP 基本单位 + 整数天数。</p>
+      <table>
+        <thead>
+          <tr><th>#</th><th>物料</th><th>供应商</th><th>来源</th><th>原始报价</th><th>税</th>
+            <th class="num">含税单价</th><th>单位</th><th>交期原文</th><th class="num">天数</th><th>判定</th></tr>
+        </thead>
+        <tbody id="quoteRows"></tbody>
+      </table>
+      <div style="margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.85">
+        注：「现货」按 0–1 天取，螺丝那家按起订发货计 3 天（口径表括号说明）；两条现货报价在本单均未被选中，不影响结果。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>口径十二条（照做就行）</h2>
+      <ul class="rules">
+        <li>T0 = 2026-12-11（询价日），Td = 2026-12-25（客户交期）。</li>
+        <li>可用库存 = 现存量 − 预留量。</li>
+        <li>缺口 = max(0, 需求 − 可用)。</li>
+        <li>比价前统一成含税价；标了未税的，含税 = 未税 × 1.13（税率取 13%）。</li>
+        <li>单位统一到 ERP 基本单位；螺丝一包 = 100 颗，采购量 = ceil(缺口 ÷ 100) 包。</li>
+        <li>交期口语 → 天数：现货 0–1、3-5天 4、一周内 5、5~7个工作日 6、7天左右 7、大约一周半 8、8-10天 9、十天左右 10、12天 12、半个月 15。</li>
+        <li>剩余可采天数 R = (Td − T0) − 装配天数（默认 2），本题 R = 12 天。</li>
+        <li>选商：先筛 lead ≤ R，其中选含税单价最低；无人满足则选 lead 最短并标「无法满足交期」。</li>
+        <li>行成本 = 动用库存数量 × ERP 标准成本 + 采购数量 × 采购含税单价。</li>
+        <li>对外报价 = 直接成本合计 × (1 + 18%)。</li>
+        <li>最长采购周期 = 各缺料行选定 lead 的最大值；齐套日 = T0 + 最长周期。</li>
+        <li>预计交付日 = 齐套日 + 装配天数；满足交期 ⇔ 交付日 ≤ Td 且无「无法满足」行。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>这道题埋的六个坑</h2>
+      <table>
+        <thead><tr><th style="width:26px">#</th><th>坑</th><th>会怎么错</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b>GPU 便宜那家慢</b></td><td>京北 17,200 比沪算 18,500 便宜 1,300，但半个月 15 天超窗口，必须选贵的并写清理由</td></tr>
+          <tr><td>2</td><td><b>机箱 12 天是命门</b></td><td>深湾 11,980 只便宜 220，却把最长周期顶到 12 天整，一天缓冲都没有</td></tr>
+          <tr><td>3</td><td><b>CPU 未税</b></td><td>蓉城 3,980 未税，加 13% 是 4,497.40，反而比杭城含税 4,050 贵</td></tr>
+          <tr><td>4</td><td><b>螺丝单位 + 干扰行</b></td><td>缺口 30 颗 → 买 1 包（100 颗）；13.20 那条是 M3×10，不许并进来</td></tr>
+          <tr><td>5</td><td><b>预留量</b></td><td>直接拿现存量算缺口，内存和网卡会被算成富余，缺口集整个错</td></tr>
+          <tr><td>6</td><td><b>用编号对齐</b></td><td>ERP 码、1688 商品 ID、客户叫法没有相等关系，只能靠规格+名称对齐</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <div class="foot">
+    数据源：<span class="kbd">ontology-quote-case/01-学员素材</span>（21 个文件）· 口径：<span class="kbd">02-案例设计方案</span> §6<br>
+    教学示例，公司名、价格、库存、交期均为假设 · 页面所有数字由口径函数现算，改参数会重算
+  </div>
+</div>
+
+<script>
+/* ───────── DATA ───────── */
+const T0 = "2026-12-11";
+
+const MATERIALS = [
+  {line:"SO-L01", id:"MAT-SRV-001", name:"AI本地算力服务器机箱(含主板)", spec:"4U/双路/支持4卡", uom:"台", std:12800, on:0,  res:0, need:1, cust:"本地算力主机箱"},
+  {line:"SO-L02", id:"MAT-GPU-002", name:"GPU加速卡32GB",              spec:"单卡32GB/PCIe",  uom:"块", std:17800, on:1,  res:0, need:2, cust:"推理加速卡32G",
+   note:"更便宜的京北数码要半个月（15 天），加上装配 2 天赶不上 12-25，只能选贵 1,300 的沪算（7 天）。"},
+  {line:"SO-L03", id:"MAT-CPU-003", name:"服务器CPU处理器",              spec:"16核/2.4GHz",    uom:"颗", std:4200,  on:3,  res:1, need:1, cust:"主机CPU"},
+  {line:"SO-L04", id:"MAT-MEM-004", name:"服务器内存模组64GB",            spec:"DDR4 ECC 64GB",  uom:"条", std:980,   on:16, res:8, need:8, cust:"内存64G*8"},
+  {line:"SO-L05", id:"MAT-SSD-005", name:"NVMe固态硬盘2TB",               spec:"PCIe4.0 NVMe 2TB",uom:"块", std:1450, on:0,  res:0, need:2, cust:"系统盘2T"},
+  {line:"SO-L06", id:"MAT-PSU-006", name:"冗余电源模块1600W",             spec:"1600W 1+1冗余",  uom:"个", std:2100,  on:1,  res:0, need:2, cust:"电源1600W冗余"},
+  {line:"SO-L07", id:"MAT-NIC-007", name:"万兆光纤网卡",                  spec:"双口10GbE SFP+", uom:"块", std:680,   on:5,  res:2, need:1, cust:"万兆网卡"},
+  {line:"SO-L08", id:"MAT-RAIL-008",name:"机柜导轨套件",                  spec:"4U通用伸缩导轨", uom:"套", std:320,   on:0,  res:0, need:1, cust:"机柜导轨"},
+  {line:"SO-L09", id:"MAT-FAN-009", name:"散热风扇模组",                  spec:"热插拔风扇模组", uom:"个", std:180,   on:2,  res:0, need:4, cust:"机箱风扇"},
+  {line:"SO-L10", id:"MAT-SCR-010", name:"十字盘头螺丝M3x8",              spec:"M3×8 不锈钢",    uom:"颗", std:0.15,  on:20, res:0, need:50, cust:"机箱固定螺丝", pack:100,
+   note:"订单按颗、供应商按包：缺口 30 颗 → 买 1 包（100 颗）。13.20 那条是 M3×10，属于另一个物料，不许合并。"}
+];
+
+/* 每家物料恰好两条报价；pack 型（螺丝）单价按包 */
+const QUOTES = {
+  "MAT-SRV-001":[
+    {sup:"杭城机箱厂",   src:"1688 CSV",  raw:"¥12200",  tax:"含税", price:12200, uom:"台", lead:7,  leadTxt:"7天左右"},
+    {sup:"深湾工控",     src:"1688 聊天", raw:"11,980元",tax:"含税", price:11980, uom:"台", lead:12, leadTxt:"12天"}
+  ],
+  "MAT-GPU-002":[
+    {sup:"沪算显卡仓",   src:"1688 CSV",  raw:"¥18500",  tax:"含税", price:18500, uom:"块", lead:7,  leadTxt:"7天左右"},
+    {sup:"京北数码批采", src:"1688 聊天", raw:"17,200元",tax:"含税", price:17200, uom:"块", lead:15, leadTxt:"半个月"}
+  ],
+  "MAT-CPU-003":[
+    {sup:"杭城机箱厂",   src:"1688 CSV",  raw:"¥4050",   tax:"含税", price:4050,    uom:"颗", lead:5, leadTxt:"一周内"},
+    {sup:"蓉城芯材",     src:"1688 聊天", raw:"3,980元", tax:"未税", price:4497.40, uom:"只", lead:8, leadTxt:"大约一周半", rawTax:"未税 ×1.13"}
+  ],
+  "MAT-MEM-004":[
+    {sup:"深湾工控",     src:"1688 CSV",  raw:"¥920",    tax:"含税", price:920,  uom:"条", lead:1, leadTxt:"现货，当天可发"},
+    {sup:"沪算显卡仓",   src:"1688 聊天", raw:"945元",   tax:"含税", price:945,  uom:"根", lead:4, leadTxt:"3-5天"}
+  ],
+  "MAT-SSD-005":[
+    {sup:"京北数码批采", src:"1688 CSV",  raw:"¥1380",   tax:"含税", price:1380, uom:"块", lead:5, leadTxt:"一周内"},
+    {sup:"穗云存储",     src:"1688 聊天", raw:"1,350元", tax:"含税", price:1350, uom:"片", lead:9, leadTxt:"8-10天"}
+  ],
+  "MAT-PSU-006":[
+    {sup:"杭城机箱厂",   src:"1688 CSV",  raw:"¥2050",   tax:"含税", price:2050, uom:"个", lead:6,  leadTxt:"5~7个工作日"},
+    {sup:"深湾工控",     src:"1688 聊天", raw:"1,980元", tax:"含税", price:1980, uom:"台", lead:10, leadTxt:"十天左右"}
+  ],
+  "MAT-NIC-007":[
+    {sup:"蓉城芯材",     src:"1688 CSV",  raw:"¥650",    tax:"含税", price:650,  uom:"块", lead:4, leadTxt:"3-5天"},
+    {sup:"穗云存储",     src:"1688 聊天", raw:"620元",   tax:"含税", price:620,  uom:"张", lead:7, leadTxt:"7天左右"}
+  ],
+  "MAT-RAIL-008":[
+    {sup:"杭城机箱厂",   src:"1688 CSV",  raw:"¥298",    tax:"含税", price:298,  uom:"套", lead:5, leadTxt:"一周内"},
+    {sup:"京北数码批采", src:"1688 聊天", raw:"275元",   tax:"含税", price:275,  uom:"副", lead:8, leadTxt:"大约一周半"}
+  ],
+  "MAT-FAN-009":[
+    {sup:"深湾工控",     src:"1688 CSV",  raw:"¥165",    tax:"含税", price:165,  uom:"个", lead:4, leadTxt:"3-5天"},
+    {sup:"沪算显卡仓",   src:"1688 聊天", raw:"158元",   tax:"含税", price:158,  uom:"只", lead:6, leadTxt:"5~7个工作日"}
+  ],
+  "MAT-SCR-010":[
+    {sup:"佛山紧固件小店", src:"1688 CSV",  raw:"12.80",   tax:"含税", price:12.80, uom:"包(100颗)", lead:3, leadTxt:"现货", pack:100},
+    {sup:"温州螺钉批发行", src:"1688 聊天", raw:"11.50元", tax:"含税", price:11.50, uom:"包(100颗)", lead:5, leadTxt:"一周内", pack:100}
+  ]
+};
+
+/* 干扰行：同 CSV 里的 M3×10 */
+const DISTRACTOR = {sup:"佛山紧固件小店", src:"1688 CSV", mat:"M3×10（另一物料）", raw:"13.20", price:13.20, uom:"包(100颗)", leadTxt:"现货", lead:1};
+/* ───────── ENGINE ───────── */
+function money(n){ return n.toLocaleString("zh-CN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function money0(n){ return n.toLocaleString("zh-CN",{minimumFractionDigits:0, maximumFractionDigits:0}); }
+function addDays(iso, n){
+  const d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate() + n);
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+  return y + "-" + m + "-" + dd;
+}
+function dayDiff(a, b){
+  return Math.round((new Date(a+"T00:00:00") - new Date(b+"T00:00:00")) / 86400000);
+}
+
+function compute(p){
+  const assembly = p.assembly, margin = p.margin, due = p.due;
+  const R = dayDiff(due, T0) - assembly;
+  const rows = MATERIALS.map(m => {
+    const avail = m.on - m.res;
+    const shortage = Math.max(0, m.need - avail);
+    const stockUsed = Math.min(avail, m.need);
+    const cands = (QUOTES[m.id] || []).map(q => ({...q, ok: q.lead <= R}));
+    let chosen = null, purchQty = 0, purchCost = 0, purchUom = m.uom;
+    if (shortage > 0){
+      const feasible = cands.filter(c => c.ok).sort((a,b) => a.price - b.price);
+      chosen = feasible.length ? feasible[0]
+             : cands.slice().sort((a,b) => a.lead - b.lead)[0];
+      if (m.pack){
+        purchQty = Math.ceil(shortage / m.pack);
+        purchCost = purchQty * chosen.price;
+        purchUom = "包";
+      } else {
+        purchQty = shortage;
+        purchCost = purchQty * chosen.price;
+      }
+    }
+    const stockCost = stockUsed * m.std;
+    return {
+      m, avail, shortage, stockUsed, stockCost, cands, chosen,
+      purchQty, purchCost, purchUom, R,
+      lineCost: stockCost + purchCost,
+      infeasible: !!chosen && !chosen.ok,
+      lead: chosen ? chosen.lead : 0
+    };
+  });
+  const direct = rows.reduce((s,r) => s + r.lineCost, 0);
+  const quote = direct * (1 + margin/100);
+  const leads = rows.filter(r => r.chosen).map(r => r.lead);
+  const maxLead = leads.length ? Math.max(...leads) : 0;
+  const ready = addDays(T0, maxLead);
+  const deliver = addDays(ready, assembly);
+  const anyInfeasible = rows.some(r => r.infeasible);
+  const ok = !anyInfeasible && deliver <= due;
+  return {R, rows, direct, quote, maxLead, ready, deliver, ok, anyInfeasible,
+          needCount: rows.filter(r => r.shortage > 0).length,
+          needIds: rows.filter(r => r.shortage > 0).map(r => r.m.id)};
+}
+
+if (typeof module !== "undefined") { module.exports = {compute, MATERIALS, QUOTES, T0, addDays, dayDiff}; }
+</script>
+
+<script>
+/* ───────── UI ───────── */
+const P = {margin:18, assembly:2, due:"2026-12-25"};
+let STATE = "DRAFT";
+let logs = [];
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* tabs */
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
+  $$("nav.tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $$(".pane").forEach(p => p.classList.toggle("on", p.id === b.dataset.pane));
+}));
+
+/* ── render KPI ── */
+function renderKpis(d){
+  const okCls = d.ok ? "ok" : "bad";
+  $("#kpis").innerHTML = `
+    <div class="kpi hero">
+      <div class="k">对外报价（含税 · 加价 ${esc(P.margin)}%）</div>
+      <div class="v">¥${money(d.quote)}</div>
+      <div class="n">直接成本 ¥${money(d.direct)}</div>
+    </div>
+    <div class="kpi">
+      <div class="k">直接成本合计</div>
+      <div class="v">¥${money(d.direct)}</div>
+      <div class="n">10 行 = 库存动用 + 采购</div>
+    </div>
+    <div class="kpi">
+      <div class="k">需采购</div>
+      <div class="v">${d.needCount} <span style="font-size:13px;font-weight:500;color:var(--muted)">项</span></div>
+      <div class="n">3 行纯吃库存，无需下单</div>
+    </div>
+    <div class="kpi">
+      <div class="k">最长采购周期</div>
+      <div class="v">${d.maxLead} <span style="font-size:13px;font-weight:500;color:var(--muted)">天</span></div>
+      <div class="n">齐套日 ${d.ready}</div>
+    </div>
+    <div class="kpi ${okCls}">
+      <div class="k">预计交付日</div>
+      <div class="v">${d.deliver.slice(5)}</div>
+      <div class="n">${d.ok ? "满足客户交期 " + P.due : (d.anyInfeasible ? "有物料无法满足交期" : "晚于客户要求 " + P.due)}</div>
+    </div>`;
+}
+
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+/* ── render rows ── */
+function renderRows(d){
+  const tb = $("#rows");
+  tb.innerHTML = "";
+  d.rows.forEach((r, i) => {
+    const m = r.m;
+    const needTag = r.shortage === 0
+      ? `<span class="tag stock">够</span>`
+      : `<span class="tag ${r.avail === 0 ? "short" : "part"}">${r.avail === 0 ? "全缺" : "部分缺"}</span>`;
+    const purch = r.chosen ? `${r.purchQty} ${r.purchUom}` : "—";
+    const sup = r.chosen ? `${r.chosen.sup}<div style="font-size:11px;color:var(--muted)">${r.chosen.src}</div>` : `<span style="color:var(--muted)">不采购</span>`;
+    const tr = document.createElement("tr");
+    tr.className = "row";
+    tr.dataset.idx = i;
+    tr.innerHTML = `
+      <td><span class="car">▶</span></td>
+      <td><div class="mat">${esc(m.name)}<small>${m.line} · ${m.id}</small></div></td>
+      <td class="num">${m.need} <span style="color:var(--muted);font-size:11px">${esc(m.uom)}</span></td>
+      <td class="num">${r.avail}</td>
+      <td class="num" style="${r.shortage>0?"color:var(--bad);font-weight:700":""}">${r.shortage}</td>
+      <td>${purch} ${needTag}</td>
+      <td>${sup}</td>
+      <td class="num">${money(r.stockCost)}</td>
+      <td class="num">${r.purchCost ? money(r.purchCost) : "—"}</td>
+      <td class="num" style="font-weight:700">${money(r.lineCost)}</td>
+      <td class="num">${r.chosen ? r.lead + " 天" : "—"}</td>
+      <td>${r.infeasible ? '<span class="tag short">超窗口</span>' : (r.chosen ? '<span class="tag stock">窗口内</span>' : '<span class="tag stock">吃库存</span>')}</td>`;
+    tr.addEventListener("click", () => toggleDetail(tr, r, d));
+    tb.appendChild(tr);
+  });
+  $("#tfDirect").textContent = "¥" + money(d.direct);
+  $("#sR").textContent = d.R + " 天";
+  $("#sTd").textContent = P.due;
+}
+
+function toggleDetail(tr, r, d){
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains("detail")){
+    next.remove(); tr.classList.remove("open"); return;
+  }
+  $$("tr.detail").forEach(x => x.remove());
+  $$("tr.row.open").forEach(x => x.classList.remove("open"));
+  tr.classList.add("open");
+  const m = r.m;
+  const candRows = r.cands.map(c => {
+    const isChosen = r.chosen && c.sup === r.chosen.sup;
+    let why;
+    if (r.shortage === 0) why = "本行库存已够，不采购";
+    else if (isChosen) why = "窗口内最低含税价 → 选定";
+    else if (!c.ok) why = `交期 ${c.lead} 天 > 窗口 ${d.R} 天，赶不上`;
+    else why = `窗口内但更贵 ¥${money(c.price - (r.chosen ? r.chosen.price : c.price))}`;
+    return `<tr class="${isChosen ? "chosen" : "dropped"}">
+      <td>${esc(c.sup)}</td><td>${esc(c.src)}</td><td>${esc(c.raw)}</td>
+      <td>${esc(c.tax)}</td><td class="num">${money(c.price)}</td>
+      <td>${esc(c.uom)}</td><td>${esc(c.leadTxt)}</td>
+      <td class="num">${c.lead}</td><td>${c.ok ? "✓" : "✗"}</td>
+      <td>${esc(why)}</td></tr>`;
+  }).join("");
+  const calc = [
+    `可用库存 = 现存量 ${m.on} − 预留量 ${m.res} = ${r.avail} ${m.uom}`,
+    `缺口     = max(0, 需求 ${m.need} − 可用 ${r.avail}) = ${r.shortage} ${m.uom}`,
+    r.chosen
+      ? `采购     = ${r.purchQty} ${r.purchUom}${m.pack ? "（缺口 " + r.shortage + " 颗 ÷ " + m.pack + " 颗/包，向上取整）" : ""} × ¥${money(r.chosen.price)} = ¥${money(r.purchCost)}　[${r.chosen.sup}]`
+      : `采购     = 无（库存覆盖）`,
+    `库存成本 = 动用 ${r.stockUsed} ${m.uom} × 标准成本 ¥${money(m.std)} = ¥${money(r.stockCost)}`,
+    `行成本   = ¥${money(r.stockCost)} + ¥${money(r.purchCost)} = ¥${money(r.lineCost)}　交期 ${r.lead} 天`
+  ].join("\n");
+  const note = m.note ? `<div class="verdict warn">${esc(m.note)}</div>` : "";
+  const dtr = document.createElement("tr");
+  dtr.className = "detail";
+  dtr.innerHTML = `<td colspan="12"><div class="detail-in">
+      <h4>算式 · ${esc(m.id)}</h4>
+      <div class="calc">${esc(calc)}</div>
+      <table class="cand">
+        <thead><tr><th>供应商</th><th>来源</th><th>原始报价</th><th>税</th><th class="num">含税单价</th><th>单位</th><th>交期原文</th><th class="num">天数</th><th>窗口内</th><th>判定理由</th></tr></thead>
+        <tbody>${candRows}</tbody>
+      </table>
+      ${note}
+    </div></td>`;
+  tr.parentNode.insertBefore(dtr, tr.nextSibling);
+}
+
+/* ── quote box ── */
+function renderQuote(d){
+  const purchRows = d.rows.filter(r => r.chosen)
+    .map(r => `<tr><td>${esc(r.m.id)}</td><td>${esc(r.m.name)}</td><td>${esc(r.chosen.sup)}</td>
+      <td class="num">${r.purchQty} ${r.purchUom}</td><td class="num">¥${money(r.purchCost)}</td><td class="num">${r.lead} 天</td></tr>`).join("");
+  $("#quoteBox").innerHTML = `
+    <table>
+      <thead><tr><th>物料</th><th>名称</th><th>供应商</th><th class="num">采购量</th><th class="num">采购金额</th><th class="num">交期</th></tr></thead>
+      <tbody>${purchRows}</tbody>
+    </table>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px">
+      <div style="background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:12px 15px">
+        <div style="font-size:11.5px;color:var(--muted)">直接成本</div>
+        <div style="font-size:17px;font-weight:700">¥${money(d.direct)}</div></div>
+      <div style="background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:12px 15px">
+        <div style="font-size:11.5px;color:var(--muted)">加价 ${esc(P.margin)}%</div>
+        <div style="font-size:17px;font-weight:700">¥${money(d.quote - d.direct)}</div></div>
+      <div style="background:var(--accent-soft);border:1px solid #c9dcfb;border-radius:10px;padding:12px 15px">
+        <div style="font-size:11.5px;color:#12428f">对外报价（含税）</div>
+        <div style="font-size:19px;font-weight:800;color:var(--accent)">¥${money(d.quote)}</div></div>
+      <div style="background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:12px 15px">
+        <div style="font-size:11.5px;color:var(--muted)">承诺交付</div>
+        <div style="font-size:17px;font-weight:700">${d.deliver}</div>
+        <div style="font-size:11.5px;color:var(--muted)">${d.ok ? "满足 12-25" : "不满足"}</div></div>
+    </div>
+    <div style="margin-top:13px;font-size:12px;color:var(--muted);line-height:1.85">
+      说明：GPU 未选更便宜的京北数码（17,200），因其交期半个月 15 天超出可采窗口 ${d.R} 天；
+      螺丝按包采购 1 包（100 颗），缺口 30 颗向上取整；13.20 那条为 M3×10，不与 M3×8 合并。
+    </div>`;
+}
+
+/* ── state machine ── */
+function pillFor(st){
+  const map = {DRAFT:["draft","DRAFT · 建议态"], APPROVED:["approved","APPROVED · 已批"], SENT:["sent","SENT · 已发客户"], VOID:["void","VOID · 已作废"]};
+  const [cls, txt] = map[st] || map.DRAFT;
+  return `<span class="pill ${cls}"><span class="dot"></span>${txt}</span>`;
+}
+function paintState(){
+  $("#hdrStatus").innerHTML = pillFor(STATE);
+  $$("#sm .st").forEach(el => {
+    el.className = "st";
+    const s = el.dataset.st;
+    if (STATE === "VOID") { el.classList.add("dead"); }
+    else if (s === STATE) el.classList.add("on");
+    else if ((STATE === "APPROVED" && s === "DRAFT") || (STATE === "SENT" && (s === "DRAFT" || s === "APPROVED"))) el.classList.add("done");
+  });
+  $("#btnApprove").disabled = STATE !== "DRAFT";
+  $("#btnReject").disabled = STATE !== "DRAFT" && STATE !== "APPROVED";
+  $("#btnSend").disabled = STATE !== "APPROVED";
+  $("#b2approve").disabled = STATE !== "DRAFT";
+  $("#b2reject").disabled = STATE !== "DRAFT" && STATE !== "APPROVED";
+  $("#b2send").disabled = STATE !== "APPROVED";
+}
+function pushLog(kind, text){
+  const t = new Date();
+  const hh = String(t.getHours()).padStart(2,"0"), mm = String(t.getMinutes()).padStart(2,"0"), ss = String(t.getSeconds()).padStart(2,"0");
+  const cls = kind === "ok" ? "g" : kind === "bad" ? "r" : kind === "act" ? "b" : "t";
+  logs.push(`<div><span class="t">[${hh}:${mm}:${ss}]</span> <span class="${cls}">${esc(text)}</span></div>`);
+}
+function paintLog(){
+  const html = logs.length ? logs.join("") : `<span class="empty">审计日志：暂无操作。</span>`;
+  $("#auditLog").innerHTML = html;
+  $("#auditLog2").innerHTML = html;
+}
+function act(kind){
+  if (kind === "approve"){
+    STATE = "APPROVED";
+    pushLog("ok", "APPROVED · 销售主管 王敏 批准；写回 QuoteResult(status=APPROVED)、PurchaseOrder(DRAFT) 7 条；改动对象 8 个");
+  } else if (kind === "reject"){
+    STATE = "VOID";
+    pushLog("bad", "VOID · 销售主管 王敏 拒绝；QuoteResult(status=VOID)；正式 PurchaseOrder 未创建（0 条），草稿保留待改");
+  } else if (kind === "send"){
+    STATE = "SENT";
+    pushLog("ok", "SENT · 报价单已发客户 张总（信息化）；留痕：报价单号 QT-20261211-01、发送人、12-25 承诺交付日");
+  } else if (kind === "reset"){
+    STATE = "DRAFT"; logs = [];
+    pushLog("act", "重置为 DRAFT：Agent 回到建议态，只能写草稿");
+  }
+  paintState(); paintLog();
+}
+
+/* ── quote detail table (pane 3) ── */
+function renderQuoteTable(){
+  const tb = $("#quoteRows");
+  let n = 0, html = "";
+  MATERIALS.forEach(m => {
+    (QUOTES[m.id] || []).forEach(q => {
+      n++;
+      html += `<tr><td class="code">${n}</td><td class="mat">${esc(m.name)}<small>${esc(m.id)}</small></td>
+        <td>${esc(q.sup)}</td><td style="font-size:12px;color:var(--muted)">${esc(q.src)}</td>
+        <td class="code">${esc(q.raw)}</td>
+        <td>${q.tax === "未税" ? '<span class="tag part">未税×1.13</span>' : '<span class="tag stock">含税</span>'}</td>
+        <td class="num" style="font-weight:600">${money(q.price)}</td><td>${esc(q.uom)}</td>
+        <td style="font-size:12px">${esc(q.leadTxt)}</td><td class="num">${q.lead}</td>
+        <td><span class="tag stock">有效</span></td></tr>`;
+    });
+  });
+  n++;
+  html += `<tr style="opacity:.62;background:#fafafa">
+    <td class="code">${n}</td><td class="mat">十字盘头螺丝 <b>M3×10</b><small>干扰行 · 非本单物料</small></td>
+    <td>${esc(DISTRACTOR.sup)}</td><td style="font-size:12px;color:var(--muted)">${esc(DISTRACTOR.src)}</td>
+    <td class="code">${esc(DISTRACTOR.raw)}</td><td><span class="tag stock">含税</span></td>
+    <td class="num">${money(DISTRACTOR.price)}</td><td>${esc(DISTRACTOR.uom)}</td>
+    <td style="font-size:12px">${esc(DISTRACTOR.leadTxt)}</td><td class="num">${DISTRACTOR.lead}</td>
+    <td><span class="tag short">排除</span></td></tr>`;
+  tb.innerHTML = html;
+}
+
+/* ── main render ── */
+function render(){
+  const d = compute(P);
+  renderKpis(d);
+  renderRows(d);
+  renderQuote(d);
+  $("#vMargin").textContent = P.margin + "%";
+  $("#vAssembly").textContent = P.assembly + " 天";
+}
+
+/* bindings */
+$("#margin").addEventListener("input", e => { P.margin = +e.target.value; render(); });
+$("#assembly").addEventListener("input", e => { P.assembly = +e.target.value; render(); });
+$("#due").addEventListener("change", e => { if (e.target.value) { P.due = e.target.value; render(); } });
+$("#resetParams").addEventListener("click", () => {
+  P.margin = 18; P.assembly = 2; P.due = "2026-12-25";
+  $("#margin").value = 18; $("#assembly").value = 2; $("#due").value = "2026-12-25";
+  render();
+});
+$("#btnApprove").addEventListener("click", () => act("approve"));
+$("#btnReject").addEventListener("click", () => act("reject"));
+$("#btnSend").addEventListener("click", () => act("send"));
+$("#btnResetState").addEventListener("click", () => act("reset"));
+$("#b2approve").addEventListener("click", () => act("approve"));
+$("#b2reject").addEventListener("click", () => act("reject"));
+$("#b2send").addEventListener("click", () => act("send"));
+$("#b2reset").addEventListener("click", () => act("reset"));
+
+renderQuoteTable();
+render();
+paintState(); paintLog();
+</script>
+</body>
+</html>
