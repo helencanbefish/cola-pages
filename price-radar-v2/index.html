@@ -269,8 +269,8 @@
     <b>先说一个容易算错的地方：</b>零售价跌破出货价，品牌并不直接少收钱——出货价 64 元/箱是锁定的，
     零售卖 3.28 还是 4.62，差的那一块三进的是渠道的口袋。价盘崩坏吃掉毛利，走的是三条通道：
     补差、清货折价、少卖的箱数。<br>
-    下面这四个假设<b>没有一个有全国口径的公开数</b>（唯一摸到边的是“华南飞货占 30%”，那还是个下限），
-    所以这里给的是模型，不是结论。拖一拖就知道每个假设值多少钱。
+    下面这四个假设<b>没有一个有全国口径的公开数</b>（唯一摸到边的是“华南飞货占 30%”，那是全国最高的一块，且本身还是个下限），
+    所以这里给的是模型，不是结论。拖一拖就知道每个假设值多少钱。<br><span class="muted">口径：清货折价减的是净销售额，走毛利；补差与促销减的是销售费用，走营业利润。两者合起来按<b>营业利润</b>口径算——这也是“能挽回多少毛利”最宽的算法。</span>
   </div>
 
   <div class="ctrl" style="margin-top:14px">
@@ -282,7 +282,7 @@
     <div class="sl">
       <div class="row"><span class="name">② 清货量 占体系销量</span><span class="num" id="s2v">5%</span></div>
       <input type="range" id="s2" min="0" max="12" step="0.5" value="5">
-      <div class="hint">尾货与临期相对出货价折 42%，折 27 元/箱</div>
+      <div class="hint">尾货按基准线折 42%（参照 430ml 尾货，跨品推算），折 27 元/箱</div>
     </div>
     <div class="sl">
       <div class="row"><span class="name">② 促销费率 被动多给</span><span class="num" id="fv">2 个点</span></div>
@@ -315,9 +315,9 @@
       <div class="n" id="echRecNote">—</div>
     </div>
     <div class="card">
-      <div class="k">折成毛利率</div>
+      <div class="k">折利润率（占出货额）</div>
       <div class="v" id="echPts">—</div>
-      <div class="n">占出货额 31 亿元的比例，也就是毛利率的百分点</div>
+      <div class="n">占出货额 31 亿元的比例，约等于营业利润率的百分点</div>
     </div>
     <div class="card">
       <div class="k">回本倍数</div>
@@ -336,9 +336,9 @@
   <div class="verdict" id="echVerdict"></div>
 
   <div class="note">
-    <b>常数区（可改的就是上面四个）：</b>4,800 万箱/年（31 亿元 ÷ 64 元/箱，<span class="src est">推算</span>）、
+    <b>固定参数（上面四条是变量）：</b>4,800 万箱/年（31 亿元 ÷ 64 元/箱，<span class="src est">推算</span>）、
     单箱毛利 29 元（64 × 45.6%，<span class="src est">推算</span>）、
-    清货折价 27 元/箱（相对出货价折 42%，<span class="src real">自采</span>）、
+    清货折价 27 元/箱（按基准线折 42%，<span class="src est">推算</span>）、
     换商 240 万元（300 家 × 8% × 10 万元，<span class="src est">推算</span>）、
     可挽回比例 60%／40%／35%（<span class="src est">估计</span>，往低里报）。<br>
     <b>回本门槛 ＝ 310 万元 ÷ 4,800 万箱 ＝ 每箱 6 分钱。</b>这一条不依赖任何一个假设。
@@ -655,7 +655,7 @@
     var heavy = [['补差', ra + rb], ['清货折价', rc], ['被动促销', rd]]
       .sort(function(x, y){ return y[1] - x[1]; })[0];
     g('echVerdict').innerHTML =
-      '<b>按这组假设，一年能挽回 ' + money(rec) + '，折毛利率 +' + pts.toFixed(1) + ' 个点；' +
+      '<b>按这组假设，一年能挽回 ' + money(rec) + '，约合营业利润率 +' + pts.toFixed(1) + ' 个点；' +
       '再把销量侧那 ' + money(vol) + ' 算进来，是 ' + money(rec + vol) + '。</b><br>' +
       '最重的一块是' + heavy[0] + '。<span class="muted">第一年投入 310 万元，回本门槛是每箱多赚 6 分钱——' +
       '这个判断不依赖上面任何一个假设：箱数就算差一倍，门槛也只是从 6 分变 3 分。</span>';
