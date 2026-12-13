@@ -1,0 +1,501 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>苹果 vs 谷歌 · 极简向量库</title>
+<style>
+  :root{
+    --apple:#1d1d1f;
+    --google:#1a73e8;
+    --ink:#111;
+    --muted:#7a7a80;
+    --line:#e6e6ea;
+    --bg:#f6f6f8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:48px 20px 80px;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.65;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px;
+    margin-bottom:16px;
+  }
+  textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    font:inherit;
+    font-size:15px;
+    resize:vertical;
+    min-height:76px;
+    outline:none;
+    background:#fcfcfd;
+    transition:border-color .15s;
+  }
+  textarea:focus{border-color:#c8c8d0;background:#fff}
+  .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  button{
+    font:inherit;
+    font-size:14px;
+    border:none;
+    border-radius:10px;
+    padding:9px 18px;
+    cursor:pointer;
+    transition:opacity .15s,transform .05s;
+  }
+  button:active{transform:translateY(1px)}
+  .primary{background:#111;color:#fff}
+  .ghost{background:#f0f0f3;color:#333}
+  .hint{color:var(--muted);font-size:12.5px;margin-left:auto}
+
+  .verdict{font-size:20px;font-weight:600;margin:0 0 18px;letter-spacing:-.01em}
+  .verdict .who{font-family:Georgia,"Songti SC",serif}
+  .verdict.unsure{color:#8a8a90;font-weight:500;font-size:17px}
+
+  .bars{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .bar-row{display:flex;align-items:center;gap:12px;font-size:13.5px}
+  .bar-name{width:44px;color:#444;flex:none}
+  .track{flex:1;height:10px;background:#f0f0f3;border-radius:6px;overflow:hidden}
+  .fill{height:100%;width:0;border-radius:6px;transition:width .35s ease}
+  .fill.apple{background:var(--apple)}
+  .fill.google{background:var(--google)}
+  .bar-num{width:46px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+
+  .detail{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+  .detail b{color:#444;font-weight:600}
+
+  .kicker{font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:0 0 12px}
+  .hit{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:baseline}
+  .hit:last-child{border-bottom:none}
+  .tag{flex:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#fff;line-height:1.5;transform:translateY(-1px)}
+  .tag.apple{background:var(--apple)}
+  .tag.google{background:var(--google)}
+  .hit .sim{margin-left:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+
+  details summary{cursor:pointer;font-size:14px;color:#333;outline:none}
+  details[open] summary{margin-bottom:14px}
+  .kb-cols{columns:2;column-gap:28px;font-size:13.5px;color:#3a3a40}
+  .kb-item{break-inside:avoid;margin-bottom:10px;line-height:1.55}
+  .kb-item i{font-style:normal;font-size:11px;color:var(--muted);display:inline-block;width:34px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+  th{font-weight:600;color:#666;font-size:12px}
+  td.ok{color:#0a8f4d}
+  td.bad{color:#c0392b}
+  .score{font-variant-numeric:tabular-nums;color:var(--muted)}
+  @media(max-width:620px){.kb-cols{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>苹果 vs 谷歌 · 极简向量库</h1>
+  <div class="sub">28 条特征描述 → TF-IDF 向量 → 余弦相似度 → 谁更像</div>
+
+  <div class="card">
+    <textarea id="q" placeholder="用一句话描述某个特征，例如：靠卖手机和电脑赚钱，硬件做工很讲究">靠卖手机和电脑赚钱，硬件设计和做工很讲究</textarea>
+    <div class="row">
+      <button class="primary" id="go">推测</button>
+      <button class="ghost" id="run-all">跑一遍测试集</button>
+      <span class="hint">Ctrl / ⌘ + Enter</span>
+    </div>
+  </div>
+
+  <div class="card" id="result-card">
+    <p class="verdict" id="verdict">等你输入</p>
+    <div class="bars">
+      <div class="bar-row"><span class="bar-name">苹果</span><div class="track"><div class="fill apple" id="bar-a"></div></div><span class="bar-num" id="num-a">—</span></div>
+      <div class="bar-row"><span class="bar-name">谷歌</span><div class="track"><div class="fill google" id="bar-g"></div></div><span class="bar-num" id="num-g">—</span></div>
+    </div>
+    <div class="detail" id="detail">向量层还在待命。</div>
+  </div>
+
+  <div class="card" id="hits-card">
+    <p class="kicker">最像的几条特征</p>
+    <div id="hits" style="font-size:14px;color:var(--muted)">还没有结果。</div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>看看知识库里都写了什么（28 条）</summary>
+      <div class="kb-cols" id="kb"></div>
+    </details>
+  </div>
+
+  <div class="card" id="test-card" style="display:none">
+    <p class="kicker">测试集结果 <span id="test-summary"></span></p>
+    <table><thead><tr><th>描述</th><th>判断</th><th>答案</th><th>把握</th></tr></thead><tbody id="test-body"></tbody></table>
+  </div>
+</div>
+
+<script>
+/* ===========================================================
+   苹果 vs 谷歌 · 极简向量库
+   思路：
+   1. 每家写一批「特征描述」当作知识库文档；
+   2. 用字符 bigram 切词 + TF-IDF 把每句话变成向量；
+   3. 你输入一条特征，同样变成向量，和每条文档算余弦相似度；
+   4. 相似度按公司汇总，谁高就是谁。
+   另外加了一层很小的「关键词提示」词典，用来兜住措辞差太多的句子。
+   代码保持 ES3 写法，浏览器和 cscript 都能跑。
+   =========================================================== */
+
+var KB = [
+  /* ---------- 苹果 ---------- */
+  { company: 'apple', text: '靠卖硬件赚钱，收入主要来自 iPhone、Mac、iPad 这些设备和配件' },
+  { company: 'apple', text: '软硬件自己一体设计，iOS 和自家设备深度绑定，用起来顺滑' },
+  { company: 'apple', text: '生态封闭，应用商店抽成三成，设备之间互相打通但外人很难进来' },
+  { company: 'apple', text: '强调工业设计和外观质感，产品精致，售价偏高' },
+  { company: 'apple', text: '重视隐私，宣称不在云端收集用户数据，拒绝给政府开后门' },
+  { company: 'apple', text: '一年只发一次新款，机型选择少，但每一款都打磨得很细' },
+  { company: 'apple', text: '广告收入占比很小，不是一家靠广告赚钱的公司' },
+  { company: 'apple', text: '自研芯片，M 系列把性能和功耗的平衡做到极致' },
+  { company: 'apple', text: '发布会是行业焦点，营销主打体验和情绪，很少谈参数' },
+  { company: 'apple', text: '高端定位，用户忠诚度高，换机周期长，二手也保值' },
+  { company: 'apple', text: '语音助手起步早但能力落后，隐私限制让它积累不到数据' },
+  { company: 'apple', text: '应用审核严格，开发者必须守规矩，还要交分成' },
+  { company: 'apple', text: '直营零售店体验好，售后在店里解决' },
+  { company: 'apple', text: '很少打价格战，不做低端机型去抢市场份额' },
+
+  /* ---------- 谷歌 ---------- */
+  { company: 'google', text: '靠广告赚钱，搜索广告和视频广告是主要收入来源' },
+  { company: 'google', text: '搜索引擎起家，全球搜索份额第一，几乎垄断' },
+  { company: 'google', text: '手机系统开源，免费给各家厂商用，自己不靠卖手机赚钱' },
+  { company: 'google', text: '大部分产品免费，用免费服务换用户数据，再把流量变成广告' },
+  { company: 'google', text: '产品线极多，很多项目做到一半就关停，被戏称产品坟场' },
+  { company: 'google', text: '工程师文化浓厚，技术极客氛围，鼓励员工用两成时间做实验项目' },
+  { company: 'google', text: '人工智能研究很强，Transformer 论文出自这里，DeepMind 也在旗下' },
+  { company: 'google', text: '浏览器占据主导地位，也是网页标准的推动者' },
+  { company: 'google', text: '数据驱动，靠 A/B 测试和指标迭代产品' },
+  { company: 'google', text: '云服务和企业客户做生意，卖算力和存储' },
+  { company: 'google', text: '对开发者友好，开源项目多，还捐给基金会托管' },
+  { company: 'google', text: '办公环境和福利夸张，免费食堂、班车、健身房' },
+  { company: 'google', text: '广告平台服务大量中小商家，靠长尾流量变现' },
+  { company: 'google', text: '喜欢极简的白底页面，一个搜索框就是全部界面' }
+];
+
+/* 关键词提示层：措辞变化太大时，向量可能对不上，这一层兜底 */
+var CUES = [
+  ['卖硬件', 2, 'apple'], ['硬件', 1, 'apple'], ['软硬件', 1, 'apple'],
+  ['iphone', 2, 'apple'], ['mac', 2, 'apple'], ['ios', 2, 'apple'], ['app store', 2, 'apple'],
+  ['设计', 2, 'apple'], ['做工', 1, 'apple'], ['质感', 1, 'apple'], ['外观', 1, 'apple'],
+  ['封闭', 2, 'apple'], ['生态', 1, 'apple'], ['抽成', 1, 'apple'], ['应用商店', 1, 'apple'],
+  ['隐私', 2, 'apple'], ['芯片', 2, 'apple'], ['自研', 1, 'apple'],
+  ['高端', 2, 'apple'], ['贵', 1, 'apple'], ['价格战', 1, 'apple'], ['保值', 1, 'apple'],
+  ['忠诚', 1, 'apple'], ['直营', 1, 'apple'], ['零售店', 1, 'apple'], ['发布会', 1, 'apple'],
+
+  ['广告', 3, 'google'], ['搜索', 2, 'google'], ['开源', 2, 'google'], ['免费', 2, 'google'],
+  ['安卓', 2, 'google'], ['android', 2, 'google'], ['数据', 1, 'google'],
+  ['工程师', 1, 'google'], ['人工智能', 1, 'google'], ['ai', 1, 'google'],
+  ['论文', 1, 'google'], ['deepmind', 2, 'google'], ['transformer', 2, 'google'],
+  ['浏览器', 2, 'google'], ['chrome', 2, 'google'], ['云', 1, 'google'],
+  ['福利', 1, 'google'], ['关停', 1, 'google'], ['基金会', 1, 'google'],
+  ['流量', 1, 'google'], ['厂商', 1, 'google'], ['极简', 1, 'google'],
+  ['搜索框', 1, 'google'], ['a/b', 1, 'google']
+];
+
+/* 高频虚词，带这些字的 bigram 直接丢掉，免得“的”“是”之类制造假相似 */
+var STOP_CHARS = '的了是在和也都就我你他她它们这那个一些很更能把被对于与及或而又还从到为以之其所要会想做';
+
+function tokenize(text) {
+  var s = ('' + text).toLowerCase();
+  var tokens = [];
+  var m;
+
+  var reLatin = /[a-z0-9]+/g;
+  while ((m = reLatin.exec(s)) !== null) tokens.push(m[0]);
+
+  var reCJK = /[\u4e00-\u9fa5]+/g;
+  while ((m = reCJK.exec(s)) !== null) {
+    var run = m[0];
+    if (run.length === 1) { tokens.push(run); continue; }
+    for (var i = 0; i < run.length - 1; i++) {
+      var bg = run.substr(i, 2);
+      if (STOP_CHARS.indexOf(bg.charAt(0)) >= 0) continue;
+      if (STOP_CHARS.indexOf(bg.charAt(1)) >= 0) continue;
+      tokens.push(bg);
+    }
+  }
+  return tokens;
+}
+
+function termFreq(tokens) {
+  var tf = {};
+  for (var i = 0; i < tokens.length; i++) {
+    var t = tokens[i];
+    tf[t] = (tf[t] || 0) + 1;
+  }
+  return tf;
+}
+
+function l2norm(vec) {
+  var sum = 0, k;
+  for (k in vec) {
+    if (!vec.hasOwnProperty(k)) continue;
+    sum += vec[k] * vec[k];
+  }
+  var len = Math.sqrt(sum);
+  if (len === 0) return vec;
+  for (k in vec) {
+    if (!vec.hasOwnProperty(k)) continue;
+    vec[k] = vec[k] / len;
+  }
+  return vec;
+}
+
+function cosine(v1, v2) {
+  var dot = 0, k;
+  for (k in v1) {
+    if (!v1.hasOwnProperty(k)) continue;
+    if (v2.hasOwnProperty(k)) dot += v1[k] * v2[k];
+  }
+  return dot; /* 两个向量都已归一化 */
+}
+
+function buildIndex(kb) {
+  var N = kb.length;
+  var df = {}, i, j, k;
+  var docsTokens = [];
+
+  for (i = 0; i < N; i++) {
+    var toks = tokenize(kb[i].text);
+    docsTokens.push(toks);
+    var seen = {};
+    for (j = 0; j < toks.length; j++) seen[toks[j]] = 1;
+    for (k in seen) {
+      if (!seen.hasOwnProperty(k)) continue;
+      df[k] = (df[k] || 0) + 1;
+    }
+  }
+
+  var idf = {};
+  for (k in df) {
+    if (!df.hasOwnProperty(k)) continue;
+    idf[k] = Math.log((N + 1) / (df[k] + 1)) + 1;
+  }
+
+  var vectors = [];
+  for (i = 0; i < N; i++) {
+    var tf = termFreq(docsTokens[i]);
+    var v = {};
+    for (k in tf) {
+      if (!tf.hasOwnProperty(k)) continue;
+      v[k] = (1 + Math.log(tf[k])) * (idf[k] || 1);
+    }
+    vectors.push(l2norm(v));
+  }
+
+  return { idf: idf, vectors: vectors, N: N };
+}
+
+function embedQuery(text, index) {
+  var tf = termFreq(tokenize(text));
+  var v = {}, k, used = 0;
+  for (k in tf) {
+    if (!tf.hasOwnProperty(k)) continue;
+    if (!index.idf.hasOwnProperty(k)) continue; /* 知识库里没有这个词，直接不算 */
+    v[k] = (1 + Math.log(tf[k])) * index.idf[k];
+    used++;
+  }
+  return { vector: l2norm(v), terms: used };
+}
+
+function companyTop(sims, name, howMany) {
+  var arr = [];
+  for (var i = 0; i < sims.length; i++) {
+    if (sims[i].company === name) arr.push(sims[i].sim);
+  }
+  arr.sort(function (a, b) { return b - a; });
+  var best = arr.length ? arr[0] : 0;
+  var second = arr.length > 1 ? arr[1] : 0;
+  var avg2 = (best + second) / 2;
+  return 0.7 * best + 0.3 * avg2;
+}
+
+var INDEX = buildIndex(KB);
+
+function predict(query) {
+  var q = ''.concat(query || '');
+  var emb = embedQuery(q, INDEX);
+  var sims = [], i;
+
+  for (i = 0; i < KB.length; i++) {
+    sims.push({ idx: i, company: KB[i].company, text: KB[i].text, sim: cosine(emb.vector, INDEX.vectors[i]) });
+  }
+
+  var sorted = sims.slice(0);
+  sorted.sort(function (a, b) { return b.sim - a.sim; });
+
+  var sA = companyTop(sims, 'apple');
+  var sG = companyTop(sims, 'google');
+  var pVecA = (sA + sG) === 0 ? 0.5 : sA / (sA + sG);
+
+  /* 关键词层 */
+  var low = q.toLowerCase();
+  var lexA = 0, lexG = 0, hitsA = [], hitsG = [];
+  for (i = 0; i < CUES.length; i++) {
+    var word = CUES[i][0], w = CUES[i][1], who = CUES[i][2];
+    if (low.indexOf(word) >= 0) {
+      if (who === 'apple') { lexA += w; hitsA.push(word); }
+      else { lexG += w; hitsG.push(word); }
+    }
+  }
+  var hasLex = (lexA + lexG) > 0;
+  var pLexA = hasLex ? lexA / (lexA + lexG) : 0.5;
+
+  var pA = hasLex ? 0.6 * pVecA + 0.4 * pLexA : pVecA;
+
+  return {
+    query: q,
+    company: pA >= 0.5 ? 'apple' : 'google',
+    confidence: pA >= 0.5 ? pA : 1 - pA,
+    pApple: pA,
+    pGoogle: 1 - pA,
+    vecPApple: pVecA,
+    lexPApple: hasLex ? pLexA : null,
+    bestSim: sorted.length ? sorted[0].sim : 0,
+    coveredTerms: emb.terms,
+    hits: sorted.slice(0, 3),
+    cueHitsApple: hitsA,
+    cueHitsGoogle: hitsG
+  };
+}
+
+</script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var NAME = { apple: '苹果', google: '谷歌' };
+
+  function render(q){
+    var r = predict(q);
+    var weak = (r.coveredTerms === 0) || (r.bestSim < 0.15);
+
+    var verdict = $('verdict');
+    if (weak) {
+      verdict.className = 'verdict unsure';
+      verdict.textContent = '判不出来 —— 这句话没对上任何已知特征';
+    } else {
+      verdict.className = 'verdict';
+      verdict.innerHTML = '更像 <span class="who">' + NAME[r.company] + '</span> · ' +
+        Math.round(r.confidence * 100) + '%';
+    }
+
+    var pa = Math.round(r.pApple * 100), pg = 100 - pa;
+    $('bar-a').style.width = pa + '%';
+    $('bar-g').style.width = pg + '%';
+    $('num-a').textContent = pa + '%';
+    $('num-g').textContent = pg + '%';
+
+    var parts = [];
+    parts.push('向量层 <b>' + Math.round(r.vecPApple * 100) + '% → 苹果</b>');
+    if (r.lexPApple === null) {
+      parts.push('关键词层 <b>没命中</b>，完全靠向量');
+    } else {
+      var cue = [];
+      if (r.cueHitsApple.length) cue.push('苹果：' + r.cueHitsApple.join('、'));
+      if (r.cueHitsGoogle.length) cue.push('谷歌：' + r.cueHitsGoogle.join('、'));
+      parts.push('关键词层 <b>' + Math.round(r.lexPApple * 100) + '% → 苹果</b>（' + cue.join('；') + '）');
+    }
+    parts.push('对上 ' + r.coveredTerms + ' 个词，最高单条相似度 ' + r.bestSim.toFixed(2));
+    $('detail').innerHTML = parts.join(' · ');
+
+    var box = $('hits');
+    box.innerHTML = '';
+    for (var i = 0; i < r.hits.length; i++) {
+      var h = r.hits[i];
+      var row = document.createElement('div');
+      row.className = 'hit';
+      var tag = document.createElement('span');
+      tag.className = 'tag ' + h.company;
+      tag.textContent = NAME[h.company];
+      var txt = document.createElement('span');
+      txt.textContent = h.text;
+      var sim = document.createElement('span');
+      sim.className = 'sim';
+      sim.textContent = h.sim.toFixed(2);
+      row.appendChild(tag); row.appendChild(txt); row.appendChild(sim);
+      box.appendChild(row);
+    }
+  }
+
+  $('go').onclick = function(){ render($('q').value); };
+  $('q').addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); render($('q').value); }
+  });
+
+  /* 知识库列表 */
+  var kbBox = $('kb');
+  for (var i = 0; i < KB.length; i++) {
+    var d = document.createElement('div');
+    d.className = 'kb-item';
+    var i2 = document.createElement('i');
+    i2.textContent = NAME[KB[i].company];
+    d.appendChild(i2);
+    d.appendChild(document.createTextNode(KB[i].text));
+    kbBox.appendChild(d);
+  }
+
+  /* 一键跑测试集 */
+  var TESTS = [
+    ['靠卖手机和电脑赚钱，硬件设计和做工很讲究', 'apple'],
+    ['主要收入来自搜索广告', 'google'],
+    ['系统免费开放给其他厂商用', 'google'],
+    ['应用商店抽成三成，生态很封闭', 'apple'],
+    ['自研芯片，性能和功耗控制得好', 'apple'],
+    ['Transformer 论文是它发的，AI 研究很强', 'google'],
+    ['产品很多但经常关停，工程师文化', 'google'],
+    ['强调隐私，不在云端收集用户数据', 'apple'],
+    ['白底页面只有一个搜索框', 'google'],
+    ['福利超好，有免费食堂和班车', 'google'],
+    ['价格贵，用户忠诚度高，换机周期长', 'apple'],
+    ['免费产品换数据，再卖广告', 'google'],
+    ['一年只发一次新品，机型很少但打磨细致', 'apple'],
+    ['把算力和存储卖给企业客户', 'google'],
+    ['不向政府交用户信息，加密做到设备端', 'apple'],
+    ['它的很多实验项目最后不了了之', 'google']
+  ];
+
+  $('run-all').onclick = function(){
+    var body = $('test-body');
+    body.innerHTML = '';
+    var pass = 0;
+    for (var t = 0; t < TESTS.length; t++) {
+      var r = predict(TESTS[t][0]);
+      var ok = r.company === TESTS[t][1];
+      if (ok) pass++;
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = TESTS[t][0];
+      var td2 = document.createElement('td'); td2.textContent = NAME[r.company];
+      var td3 = document.createElement('td'); td3.textContent = NAME[TESTS[t][1]];
+      var td4 = document.createElement('td'); td4.className = 'score';
+      td4.textContent = Math.round(r.confidence * 100) + '%';
+      var td5 = document.createElement('td'); td5.className = ok ? 'ok' : 'bad';
+      td5.textContent = ok ? '对' : '错';
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
+      body.appendChild(tr);
+    }
+    $('test-summary').textContent = pass + ' / ' + TESTS.length + ' 判对';
+    $('test-card').style.display = '';
+    $('test-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  render($('q').value);
+})();
+</script>
+</body>
+</html>
